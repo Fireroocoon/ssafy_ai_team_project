@@ -3,6 +3,8 @@ import express from 'express';
 import cors from 'cors';
 import OpenAI from 'openai';
 
+import { analyzeText, rewriteText } from '../src/services/moderation.js';
+
 const app = express();
 app.use(cors());
 app.use(express.json({ limit: '1mb' }));
@@ -32,3 +34,37 @@ app.post('/api/ai', async (req, res) => {
 });
 
 app.listen(process.env.PORT || 8787, () => console.log('SSA ROUND API running on http://localhost:' + (process.env.PORT || 8787)));
+
+
+app.post('/api/ai', async (req, res) => {
+  try {
+    const { mode = 'debate', prompt = '' } = req.body || {};
+
+    if (mode === 'moderate') {
+      const payload = JSON.parse(prompt || '{}');
+      const result = analyzeText(String(payload.text || ''), {
+        category: payload.category || 'letter',
+        contentType: payload.contentType || 'post'
+      });
+      return res.json({ ok: true, data: result });
+    }
+
+    if (mode === 'rewrite') {
+      const payload = JSON.parse(prompt || '{}');
+      return res.json({ ok: true, text: rewriteText(String(payload.text || '')) });
+    }
+
+    if (mode === 'chat') {
+      const payload = JSON.parse(prompt || '{}');
+      const incoming = String(payload.message || '');
+      return res.json({
+        ok: true,
+        text: `${incoming}에 맞춰 더 자연스럽고 부드러운 문장으로 다듬은 버전으로 바꿔드릴게요.`
+      });
+    }
+
+    res.json({ ok: true, text: 'AI 응답' });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});

@@ -24,6 +24,34 @@ async function ai(mode,prompt){aiBusy.value=true;try{const r=await fetch('/api/a
 async function aiDebate(p){const text=await ai('debate',p.title+'\n'+p.body);if(text)addComment(p,'🤖 AI 논객: '+text)}
 async function aiRewrite(){const text=await ai('rewrite',form.value.body);if(text)form.value.body=text}
 function logout(){localStorage.removeItem('ssa-round:nickname');nickname.value='';draftNick.value=''}
+
+import { analyzeText, rewriteText } from './services/moderation';
+
+const aiNotice = ref(null);
+const aiChatOpen = ref(false);
+const aiChatMessages = ref([]);
+const aiChatInput = ref('');
+
+function setNotice(title, message, type = 'info') {
+  aiNotice.value = { title, message, type };
+}
+
+async function moderateContent(text, { category, contentType }) {
+  const raw = String(text || '').trim();
+  if (!raw) {
+    return { text: '', score: 0, level: 'safe', reason: '내용이 비어 있습니다.', rewritten: false };
+  }
+
+  const result = analyzeText(raw, { category, contentType });
+  return {
+    text: result.level === 'danger' ? result.sanitizedText : raw,
+    score: result.score,
+    level: result.level,
+    reason: result.reason,
+    rewritten: result.level === 'danger'
+  };
+}
+
 </script>
 
 <template>
