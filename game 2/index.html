@@ -1,0 +1,795 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AI 오목 대결</title>
+  <style>
+    :root {
+      --bg: #f4efe6;
+      --panel: #fff9ef;
+      --border: #8b5e3c;
+      --text: #5a2d0c;
+      --accent: #6b4f2f;
+      --accent-dark: #4d351f;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Pretendard", "Apple SD Gothic Neo", Arial, sans-serif;
+      background: linear-gradient(135deg, #fcefcf, #f0ddba);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .game-wrap {
+      width: 100%;
+      max-width: 1080px;
+      background: var(--panel);
+      border: 2px solid var(--border);
+      border-radius: 22px;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.16);
+      padding: 24px;
+      display: grid;
+      grid-template-columns: 1fr 320px;
+      gap: 24px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .board-area {
+      text-align: center;
+      position: relative;
+    }
+
+    .board-area.pulse {
+      animation: boardPulse 0.8s ease-in-out;
+    }
+
+    @keyframes boardPulse {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.03); }
+      100% { transform: scale(1); }
+    }
+
+    h1 {
+      margin: 0 0 10px;
+      font-size: 28px;
+    }
+
+    .sub {
+      margin: 0 0 14px;
+      color: #7a5a3d;
+      font-size: 14px;
+    }
+
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    select, button, input {
+      border: none;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    select, input {
+      background: #fff;
+      color: var(--text);
+      border: 1px solid #d7c2a1;
+    }
+
+    button {
+      background: var(--accent);
+      color: white;
+      font-weight: 600;
+    }
+
+    button:hover {
+      background: var(--accent-dark);
+    }
+
+    .status {
+      margin: 10px 0 14px;
+      font-weight: 700;
+      font-size: 16px;
+      color: #2f4f4f;
+    }
+
+    canvas {
+      background: #e7c98a;
+      border: 2px solid #333;
+      border-radius: 10px;
+      max-width: 100%;
+      height: auto;
+    }
+
+    .side {
+      background: #fffdf7;
+      border: 1px solid #e2cfa4;
+      border-radius: 16px;
+      padding: 16px;
+    }
+
+    .side h2 {
+      font-size: 18px;
+      margin: 0 0 12px;
+    }
+
+    .score-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .score-box {
+      background: #fdf3dc;
+      border-radius: 10px;
+      padding: 10px;
+      text-align: center;
+      border: 1px solid #ebd7ae;
+    }
+
+    .score-box strong {
+      display: block;
+      font-size: 20px;
+      margin-top: 4px;
+    }
+
+    .mode-switch {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      margin-bottom: 10px;
+    }
+
+    .mode-btn.active {
+      background: #4d351f;
+    }
+
+    .hint {
+      font-size: 13px;
+      color: #7a5a3d;
+      line-height: 1.5;
+      margin-top: 10px;
+    }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(41, 24, 8, 0.78);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 20;
+      padding: 20px;
+      backdrop-filter: blur(4px);
+    }
+
+    .overlay.hidden {
+      display: none;
+    }
+
+    .overlay-card {
+      background: #fffaf0;
+      border-radius: 22px;
+      padding: 24px 22px 20px;
+      text-align: center;
+      color: var(--text);
+      box-shadow: 0 18px 44px rgba(0,0,0,0.26);
+      animation: popIn 0.35s ease;
+      max-width: 420px;
+      width: min(92vw, 420px);
+    }
+
+    .overlay-card h2 {
+      margin: 0 0 8px;
+      font-size: 24px;
+    }
+
+    .overlay-card p {
+      margin: 0 0 14px;
+      line-height: 1.6;
+      color: #715137;
+      font-size: 15px;
+    }
+
+    .overlay-card .btn-row {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+
+    .overlay-image {
+      display: block;
+      width: 100%;
+      max-width: 320px;
+      height: auto;
+      max-height: 46vh;
+      margin: 0 auto 12px;
+      object-fit: cover;
+      border-radius: 16px;
+      border: 2px solid #e6c26d;
+      box-shadow: 0 10px 24px rgba(0,0,0,0.16);
+    }
+
+    .color-options {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin: 10px 0 12px;
+    }
+
+    .color-btn {
+      border: 2px solid #d7c2a1;
+      background: #fff;
+      color: var(--text);
+      padding: 8px 12px;
+      border-radius: 999px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+
+    .color-btn.active {
+      background: var(--accent);
+      color: white;
+      border-color: var(--accent);
+    }
+
+    .color-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      display: inline-block;
+      border: 1px solid #333;
+    }
+
+    .color-dot.black { background: #111; }
+    .color-dot.white { background: #fff; }
+
+    @keyframes popIn {
+      from { transform: scale(0.94); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    @media (max-width: 900px) {
+      .game-wrap {
+        grid-template-columns: 1fr;
+      }
+      .side {
+        order: -1;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="game-wrap">
+    <div class="board-area" id="board-area">
+      <h1>AI 오목 대결</h1>
+      <p class="sub">검은돌은 당신, 흰돌은 AI입니다.</p>
+
+      <div class="mode-switch">
+        <button class="mode-btn active" data-mode="ai">AI 대전</button>
+        <button class="mode-btn" data-mode="human">사람 대전</button>
+      </div>
+
+      <div class="top-bar">
+        <label>
+          난이도:
+          <select id="difficulty">
+            <option value="easy">쉬움</option>
+            <option value="normal" selected>보통</option>
+            <option value="hard">어려움</option>
+          </select>
+        </label>
+        <button id="restart">다시 시작</button>
+        <button id="reset-score">점수 초기화</button>
+      </div>
+
+      <div id="status" class="status">게임을 시작해 주세요.</div>
+      <canvas id="board" width="600" height="600"></canvas>
+    </div>
+
+    <div class="side">
+      <h2>게임 기록</h2>
+      <div class="score-grid">
+        <div class="score-box">
+          <div id="player-label">당신</div>
+          <strong id="score-player">0</strong>
+        </div>
+        <div class="score-box">
+          <div id="ai-label">AI</div>
+          <strong id="score-ai">0</strong>
+        </div>
+        <div class="score-box">
+          <div>무승부</div>
+          <strong id="score-draw">0</strong>
+        </div>
+      </div>
+
+      <div class="hint">
+        • AI 모드: 컴퓨터와 대전합니다.<br />
+        • 사람 모드: 같은 PC에서 두 사람이 번갈아 둡니다.
+      </div>
+    </div>
+
+    <div id="overlay" class="overlay"></div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("board");
+    const ctx = canvas.getContext("2d");
+    const statusEl = document.getElementById("status");
+    const restartBtn = document.getElementById("restart");
+    const resetScoreBtn = document.getElementById("reset-score");
+    const difficultySelect = document.getElementById("difficulty");
+    const overlay = document.getElementById("overlay");
+    const boardArea = document.getElementById("board-area");
+    const modeButtons = document.querySelectorAll(".mode-btn");
+    const playerLabel = document.getElementById("player-label");
+    const aiLabel = document.getElementById("ai-label");
+
+    const size = 15;
+    const cellSize = 36;
+    const margin = 30;
+    const BLACK = 1;
+    const WHITE = 2;
+
+    let board = Array.from({ length: size }, () => Array(size).fill(0));
+    let currentPlayer = BLACK;
+    let gameOver = false;
+    let difficulty = "normal";
+    let gameStarted = false;
+    let mode = "ai";
+    let selectedColor = "black";
+    let stats = { playerWins: 0, aiWins: 0, draws: 0 };
+
+    function getPlayerColor() {
+      return selectedColor === "black" ? BLACK : WHITE;
+    }
+
+    function getAiColor() {
+      return selectedColor === "black" ? WHITE : BLACK;
+    }
+
+    function loadStats() {
+      try {
+        const saved = localStorage.getItem("omok-stats");
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          stats = {
+            playerWins: parsed.playerWins || 0,
+            aiWins: parsed.aiWins || 0,
+            draws: parsed.draws || 0
+          };
+        }
+      } catch (e) {
+        console.warn("저장값을 불러오지 못했습니다.", e);
+      }
+      updateScoreUI();
+    }
+
+    function saveStats() {
+      localStorage.setItem("omok-stats", JSON.stringify(stats));
+      updateScoreUI();
+    }
+
+    function updateScoreUI() {
+      document.getElementById("score-player").textContent = stats.playerWins;
+      document.getElementById("score-ai").textContent = stats.aiWins;
+      document.getElementById("score-draw").textContent = stats.draws;
+    }
+
+    function showOverlay(title, message, buttonText, onConfirm, imageSrc) {
+      const imageMarkup = imageSrc ? `<img class="overlay-image" src="${imageSrc}" alt="시작 화면 이미지" />` : "";
+
+      overlay.innerHTML = `
+        <div class="overlay-card">
+          ${imageMarkup}
+          <h2>${title}</h2>
+          <p>${message}</p>
+          <div class="color-options">
+            <button type="button" class="color-btn ${selectedColor === "black" ? "active" : ""}" data-color="black">
+              <span class="color-dot black"></span>검은돌
+            </button>
+            <button type="button" class="color-btn ${selectedColor === "white" ? "active" : ""}" data-color="white">
+              <span class="color-dot white"></span>흰돌
+            </button>
+          </div>
+          <div class="btn-row">
+            <button id="overlay-btn">${buttonText}</button>
+          </div>
+        </div>
+      `;
+
+      overlay.classList.remove("hidden");
+
+      document.querySelectorAll(".color-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          selectedColor = btn.dataset.color;
+          showOverlay(title, message, buttonText, onConfirm, imageSrc);
+        });
+      });
+
+      document.getElementById("overlay-btn").addEventListener("click", () => {
+        overlay.classList.add("hidden");
+        if (typeof onConfirm === "function") onConfirm();
+      });
+    }
+
+    function showStartScreen() {
+      showOverlay(
+        "AI 오목 대결",
+        "AI 모드와 사람 대전 모드를 선택해 주세요.",
+        "게임 시작",
+        startGame,
+        "game%202%20s.png"
+      );
+    }
+
+    function startGame() {
+      gameStarted = true;
+      resetGame();
+      overlay.classList.add("hidden");
+    }
+
+    function showResultScreen(result) {
+      let title = "무승부";
+      let message = "이번 판은 비겼습니다.";
+      if (result === "player") {
+        title = mode === "ai" ? "당신의 승리!" : "검은돌 승리!";
+        message = mode === "ai" ? "좋아요! 오목을 완성했습니다." : "검은돌이 승리했습니다.";
+      } else if (result === "ai") {
+        title = mode === "ai" ? "AI의 승리" : "흰돌 승리!";
+        message = mode === "ai" ? "AI가 오목을 완성했습니다." : "흰돌이 승리했습니다.";
+      }
+
+      boardArea.classList.remove("pulse");
+      void boardArea.offsetWidth;
+      boardArea.classList.add("pulse");
+
+      showOverlay(title, message, "다시 시작", resetGame);
+    }
+
+    function resetGame() {
+      board = Array.from({ length: size }, () => Array(size).fill(0));
+      currentPlayer = BLACK;
+      gameOver = false;
+      gameStarted = true;
+      drawBoard();
+
+      if (mode === "ai") {
+        if (selectedColor === "black") {
+          updateStatus("당신의 차례입니다. 검은돌로 두세요.");
+        } else {
+          updateStatus("AI가 먼저 검은돌을 두고 있습니다.");
+          setTimeout(aiTurn, 350);
+        }
+      } else {
+        updateStatus("검은돌 차례입니다. 첫 플레이어가 둡니다.");
+      }
+    }
+
+    function updateStatus(text) {
+      statusEl.textContent = text;
+    }
+
+    function drawBoard() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = "#e7c98a";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      for (let i = 0; i < size; i++) {
+        const pos = margin + i * cellSize;
+        ctx.strokeStyle = "#333";
+        ctx.lineWidth = 1;
+
+        ctx.beginPath();
+        ctx.moveTo(margin, pos);
+        ctx.lineTo(margin + (size - 1) * cellSize, pos);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(pos, margin);
+        ctx.lineTo(pos, margin + (size - 1) * cellSize);
+        ctx.stroke();
+      }
+
+      for (let r = 0; r < size; r++) {
+        for (let c = 0; c < size; c++) {
+          if (board[r][c] !== 0) {
+            drawStone(r, c, board[r][c]);
+          }
+        }
+      }
+    }
+
+    function drawStone(r, c, player) {
+      const x = margin + c * cellSize;
+      const y = margin + r * cellSize;
+
+      ctx.beginPath();
+      ctx.arc(x, y, 13, 0, Math.PI * 2);
+      ctx.fillStyle = player === BLACK ? "#111" : "#fff";
+      ctx.fill();
+
+      ctx.lineWidth = 1.2;
+      ctx.strokeStyle = "#666";
+      ctx.stroke();
+    }
+
+    function isInside(row, col) {
+      return row >= 0 && row < size && col >= 0 && col < size;
+    }
+
+    function getCellFromEvent(event) {
+      const rect = canvas.getBoundingClientRect();
+      const x = event.clientX - rect.left;
+      const y = event.clientY - rect.top;
+
+      const col = Math.floor((x - margin + cellSize / 2) / cellSize);
+      const row = Math.floor((y - margin + cellSize / 2) / cellSize);
+
+      return { row, col };
+    }
+
+    function countDirection(row, col, dr, dc, player) {
+      let count = 0;
+      let r = row + dr;
+      let c = col + dc;
+
+      while (isInside(r, c) && board[r][c] === player) {
+        count++;
+        r += dr;
+        c += dc;
+      }
+      return count;
+    }
+
+    function checkWin(row, col, player) {
+      const directions = [
+        [1, 0],
+        [0, 1],
+        [1, 1],
+        [1, -1]
+      ];
+
+      for (const [dr, dc] of directions) {
+        const count = 1 + countDirection(row, col, dr, dc, player) + countDirection(row, col, -dr, -dc, player);
+        if (count >= 5) return true;
+      }
+      return false;
+    }
+
+    function getAvailableMoves() {
+      const moves = [];
+      for (let r = 0; r < size; r++) {
+        for (let c = 0; c < size; c++) {
+          if (board[r][c] === 0) moves.push([r, c]);
+        }
+      }
+      return moves;
+    }
+
+    function finishGame(result) {
+      gameOver = true;
+      if (result === "player") {
+        stats.playerWins += 1;
+        updateStatus(mode === "ai" ? "당신의 승리입니다!" : "검은돌의 승리입니다!");
+      } else if (result === "ai") {
+        stats.aiWins += 1;
+        updateStatus(mode === "ai" ? "AI의 승리입니다!" : "흰돌의 승리입니다!");
+      } else {
+        stats.draws += 1;
+        updateStatus("무승부입니다.");
+      }
+      saveStats();
+      showResultScreen(result);
+    }
+
+    function placeStone(row, col, player) {
+      if (!gameStarted || gameOver) return false;
+      if (!isInside(row, col)) return false;
+      if (board[row][col] !== 0) return false;
+
+      board[row][col] = player;
+      drawBoard();
+
+      if (checkWin(row, col, player)) {
+        finishGame(player === getPlayerColor() ? "player" : "ai");
+        return true;
+      }
+
+      if (getAvailableMoves().length === 0) {
+        finishGame("draw");
+        return true;
+      }
+
+      currentPlayer = currentPlayer === BLACK ? WHITE : BLACK;
+
+      if (mode === "ai") {
+        if (currentPlayer === getAiColor()) {
+          updateStatus("AI가 생각하는 중...");
+          setTimeout(aiTurn, 350);
+        } else {
+          updateStatus("당신의 차례입니다.");
+        }
+      } else {
+        updateStatus(currentPlayer === BLACK ? "검은돌 차례입니다." : "흰돌 차례입니다.");
+      }
+
+      return true;
+    }
+
+    function isWinningMove(row, col, player) {
+      if (board[row][col] !== 0) return false;
+      board[row][col] = player;
+      const win = checkWin(row, col, player);
+      board[row][col] = 0;
+      return win;
+    }
+
+    function evaluateMove(row, col, player) {
+      let score = 0;
+      const directions = [[1,0],[0,1],[1,1],[1,-1]];
+      for (const [dr, dc] of directions) {
+        let count = 1;
+        let empty = 0;
+        let r = row + dr;
+        let c = col + dc;
+        while (isInside(r, c) && board[r][c] === player) {
+          count++;
+          r += dr;
+          c += dc;
+        }
+        while (isInside(r, c) && board[r][c] === 0) {
+          empty++;
+          r += dr;
+          c += dc;
+        }
+        if (count === 2) score += 8;
+        if (count === 3) score += 30;
+        if (count === 4) score += 120;
+        if (count >= 5) score += 1000;
+        if (empty === 0) score -= 5;
+      }
+      const center = Math.floor(size / 2);
+      score -= Math.abs(row - center) + Math.abs(col - center);
+      return score;
+    }
+
+    function getBestMove() {
+      const moves = getAvailableMoves();
+      if (moves.length === 0) return null;
+
+      for (const [r, c] of moves) {
+        if (isWinningMove(r, c, WHITE)) return [r, c];
+      }
+      for (const [r, c] of moves) {
+        if (isWinningMove(r, c, BLACK)) return [r, c];
+      }
+
+      const center = Math.floor(size / 2);
+      const preferred = [
+        [center, center],
+        [center - 1, center],
+        [center + 1, center],
+        [center, center - 1],
+        [center, center + 1],
+        [center - 1, center - 1],
+        [center + 1, center + 1],
+        [center - 1, center + 1],
+        [center + 1, center - 1]
+      ];
+
+      let bestMove = moves[0];
+      let bestScore = -Infinity;
+
+      for (const [r, c] of moves) {
+        let score = evaluateMove(r, c, WHITE);
+
+        if (difficulty === "normal") {
+          for (const [pr, pc] of preferred) {
+            if (r === pr && c === pc) score += 12;
+          }
+        }
+        if (difficulty === "hard") {
+          score += Math.random() * 3;
+        }
+        if (difficulty === "easy") {
+          score += Math.random() * 2;
+        }
+
+        if (score > bestScore) {
+          bestScore = score;
+          bestMove = [r, c];
+        }
+      }
+      return bestMove;
+    }
+
+    function aiTurn() {
+      if (!gameStarted || gameOver || currentPlayer !== getAiColor() || mode !== "ai") return;
+      const move = getBestMove();
+      if (!move) {
+        finishGame("draw");
+        return;
+      }
+      const [r, c] = move;
+      placeStone(r, c, getAiColor());
+    }
+
+    canvas.addEventListener("click", (event) => {
+      if (!gameStarted || gameOver) return;
+      const { row, col } = getCellFromEvent(event);
+      if (!isInside(row, col)) return;
+
+      if (mode === "ai") {
+        if (currentPlayer !== getPlayerColor()) return;
+        placeStone(row, col, getPlayerColor());
+      } else {
+        placeStone(row, col, currentPlayer);
+      }
+    });
+
+    restartBtn.addEventListener("click", () => {
+      gameStarted = true;
+      resetGame();
+      overlay.classList.add("hidden");
+    });
+
+    resetScoreBtn.addEventListener("click", () => {
+      stats = { playerWins: 0, aiWins: 0, draws: 0 };
+      saveStats();
+      updateStatus("기록이 초기화되었습니다.");
+    });
+
+    difficultySelect.addEventListener("change", (e) => {
+      difficulty = e.target.value;
+      updateStatus(`난이도가 ${e.target.options[e.target.selectedIndex].text}로 변경되었습니다.`);
+    });
+
+    modeButtons.forEach(btn => {
+      btn.addEventListener("click", () => {
+        mode = btn.dataset.mode;
+        modeButtons.forEach(b => b.classList.toggle("active", b === btn));
+        if (mode === "ai") {
+          playerLabel.textContent = "당신";
+          aiLabel.textContent = "AI";
+          document.querySelector(".sub").textContent = "검은돌은 당신, 흰돌은 AI입니다.";
+          updateStatus("AI 모드로 전환했습니다.");
+        } else {
+          playerLabel.textContent = "검은돌";
+          aiLabel.textContent = "흰돌";
+          document.querySelector(".sub").textContent = "같은 PC에서 두 사람이 번갈아 둡니다.";
+          updateStatus("사람 대전 모드로 전환했습니다.");
+        }
+        resetGame();
+      });
+    });
+
+    loadStats();
+    drawBoard();
+    showStartScreen();
+  </script>
+</body>
+</html>
+

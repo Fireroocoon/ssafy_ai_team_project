@@ -1,0 +1,157 @@
+body {
+  font-family: Arial, sans-serif;
+  text-align: center;
+  background: #dff6df;
+  margin: 0;
+  padding: 20px;
+}
+
+
+h1 {
+  margin-bottom: 10px;
+}
+
+.controls {
+  margin-bottom: 10px;
+}
+
+#board {
+  display: inline-grid;
+  gap: 2px;
+  background: #ffffff;
+  padding: 6px;
+  border-radius: 12px;
+  box-shadow: 0 10px 25px rgba(0, 85, 170, 0.12);
+}
+
+.cell {
+  width: 30px;
+  height: 30px;
+  border: 1px solid #c5e0ff;
+  background: #ffffff;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  user-select: none;
+  font-weight: bold;
+  color: #1a3d7c;
+}
+
+.cell.revealed {
+  background: #e0e0e0;
+  cursor: default;
+}
+
+.cell.mine {
+  background: #f44336;
+  color: white;
+}
+
+.cell.flagged {
+  color: #0055cc;
+  font-weight: bold;
+}
+
+.cell.flagged {
+  background-image: url("ssafy-flag.png");
+  background-size: 70% 70%;
+  background-position: center;
+  background-repeat: no-repeat;
+  color: transparent;
+}
+
+#boomOverlay {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 100;
+  opacity: 0;
+  background: transparent;
+  transition: opacity 0.12s ease-out;
+}
+
+
+#boomOverlay.active {
+  opacity: 1;
+  background: radial-gradient(circle at center, rgba(0, 170, 255, 0.30), transparent 45%);
+  animation: overlayPulse 0.35s ease-out forwards;
+}
+
+#boomOverlay .spark {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(0, 200, 255, 1), rgba(0, 120, 255, 0.1));
+  box-shadow: 0 0 20px rgba(0, 180, 255, 0.95);
+  animation: sparkFly 0.9s ease-out forwards;
+}
+
+#boomOverlay .burstRing {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 2px solid rgba(0, 220, 255, 0.9);
+  transform: translate(-50%, -50%) scale(1);
+  animation: ringExpand 0.7s ease-out forwards;
+}
+
+@keyframes overlayPulse {
+  from { opacity: 1; transform: scale(0.98); }
+  to { opacity: 1; transform: scale(1.02); }
+}
+
+
+@keyframes sparkFly {
+  from { opacity: 1; transform: translate(0, 0) scale(1); }
+  to { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(0.2); }
+}
+
+@keyframes ringExpand {
+  from { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  to { opacity: 0; transform: translate(-50%, -50%) scale(7); }
+}
+
+#boomOverlay .boomImage {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(80vw, 600px);
+  height: auto;
+  transform: translate(-50%, -50%) scale(1);
+  opacity: 1;
+  animation: boomImagePop 1s ease-out forwards;
+  pointer-events: none;
+  z-index: 110;
+}
+
+@keyframes boomImagePop {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.4);
+  }
+  40% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.15);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+.cell.revealed {
+  background: #f8fcff;
+  cursor: default;
+}
+
+.cell.mine {
+  background: #ff7180;
+  color: white;
+}
+
+
